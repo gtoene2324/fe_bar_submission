@@ -34,7 +34,7 @@ award = proj.selectExpr("project_id", "'obligation' AS txn_type", "contract_valu
                         "date_add(baseline_start, 5) AS txn_date")
 mods = proj.filter("total_cost > contract_value").selectExpr(
     "project_id", "'obligation' AS txn_type", "total_cost - contract_value AS amount",
-    "date_add(baseline_start, dur DIV 2) AS txn_date")
+    "date_add(baseline_start, cast(dur / 2 AS int)) AS txn_date")
 outlays = proj.selectExpr("project_id", "total_cost", f"explode({months}) AS m", f"size({months}) AS n").selectExpr(
     "project_id", "'outlay' AS txn_type", "total_cost / n AS amount", "date_add(m, 14) AS txn_date")
 fin = (award.unionByName(mods).unionByName(outlays).filter("txn_date <= date'2026-11-30'")

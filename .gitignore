@@ -6,7 +6,7 @@
 # Planning artifacts (local only; moved out of the folder before submission)
 .planning/
 
-# Local environment and credentials never belong in the repo
+# Local environment files stay out of the repo
 .env
 .env.*
 *.pem

@@ -52,7 +52,7 @@ proj = (spark.range(200, numPartitions=1).withColumns(draws)
                       "pm_email": F.expr("lower(park_code) || '.pm@nps.example.gov'")})
         .withColumns({"contract_mod_count": F.expr("cast(floor(u3 * (2 + 6 * remoteness_index)) AS int)"),
                       "open_risk_count": F.expr("cast(least(3, floor(u4 * (1 + 3 * remoteness_index))) AS int)"),
-                      "appropriated_amount": F.expr("round(baseline_budget * (.97 + .08 * u8), -3)"),
+                      "appropriated_amount": F.expr("round(baseline_budget * (1.10 + .25 * u8), -3)"),
                       "contract_value": F.expr("round(baseline_budget * (.75 + .15 * u10), -3)"),
                       "baseline_end": F.expr("date_add(baseline_start, dur)")})
         .withColumns({"overrun": F.expr(f"least(.6, greatest(-.05, base_overrun + {COEF['remoteness']} * remoteness_index + "
