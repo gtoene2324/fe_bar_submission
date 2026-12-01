@@ -15,6 +15,23 @@ variables:
     default: 301170f896918e45
 
 resources:
+  pipelines:
+    nps_pipeline:
+      name: "[${bundle.target}] nps capital pipeline"
+      # Triggered, not continuous: sources arrive once a month, so one update per drop is enough.
+      serverless: true
+      continuous: false
+      channel: CURRENT
+      catalog: ${var.catalog}
+      schema: ${var.schema}
+      configuration:
+        raw_root: /Volumes/${var.catalog}/${var.schema}/raw_landing
+      libraries:
+        - file: {path: ./src/02_pipeline.py}
+      notifications:
+        - email_recipients: [grant.toeneboehn@databricks.com]
+          alerts: [on-update-failure, on-update-fatal-failure, on-flow-failure]
+
   jobs:
     generate_data:
       name: "[${bundle.target}] nps generate data"
