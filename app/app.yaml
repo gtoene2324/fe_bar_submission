@@ -1,0 +1,10 @@
+# Databricks Apps runtime config. Resource IDs come from the app's resources (valueFrom), never from code.
+command: ["streamlit", "run", "app.py"]
+env:
+  - name: SERVING_ENDPOINT
+    valueFrom: serving-endpoint
+  - name: GENIE_SPACE_ID
+    valueFrom: genie-space
+  # Lakebase endpoint path (not sensitive). PGHOST, PGDATABASE, PGUSER come from the postgres resource.
+  - name: LAKEBASE_ENDPOINT
+    value: projects/nps-capital-tracker/branches/production/endpoints/primary

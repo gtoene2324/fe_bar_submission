@@ -86,6 +86,24 @@ resources:
           depends_on: [{task_key: serving_copies}]
           pipeline_task: {pipeline_id: 73b4ec9e-a3a2-4123-9086-5899f6f5467a}
 
+  apps:
+    nps_app:
+      name: nps-capital-tracker
+      description: NPS PIIA capital program tracker for executives and project managers (synthetic data).
+      source_code_path: ./app
+      # Genie runs on behalf of the signed-in user, so Unity Catalog policies apply per user.
+      user_api_scopes: [sql, dashboards.genie]
+      resources:
+        - name: serving-endpoint
+          serving_endpoint: {name: databricks-claude-opus-5-5, permission: CAN_QUERY}
+        - name: genie-space
+          genie_space: {name: NPS PIIA Capital Program, space_id: 01f1ed3d63cc10d2a1a02da52b56a819, permission: CAN_RUN}
+        - name: postgres
+          postgres:
+            branch: projects/nps-capital-tracker/branches/production
+            database: projects/nps-capital-tracker/branches/production/databases/databricks-postgres
+            permission: CAN_CONNECT_AND_CREATE
+
 targets:
   dev:
     default: true
