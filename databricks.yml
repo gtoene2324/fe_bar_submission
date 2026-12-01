@@ -54,6 +54,23 @@ resources:
           depends_on: [{task_key: registry}]
           notebook_task: {notebook_path: ./src/01c_generate_reports.py}
 
+    refresh_and_score:
+      name: "[${bundle.target}] nps refresh and score"
+      description: Monthly refresh. Runs the pipeline, then the GenAI cost overrun and funding gap forecast.
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: schema, default: "${var.schema}"}
+      email_notifications:
+        on_failure: [grant.toeneboehn@databricks.com]
+      tasks:
+        - task_key: pipeline
+          pipeline_task: {pipeline_id: "${resources.pipelines.nps_pipeline.id}"}
+        - task_key: ai_forecast
+          depends_on: [{task_key: pipeline}]
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file: {path: ./src/04_ai_forecast.sql}
+
 targets:
   dev:
     default: true
