@@ -100,9 +100,9 @@ def latest_reports():
         "rn", F.expr("row_number() OVER (PARTITION BY project_id ORDER BY reporting_period DESC)")).filter("rn = 1")
 
 
-@dp.materialized_view(cluster_by=["project_id"],
-                      comment="One row per current PIIA project: budget, funding, spend, schedule, and latest field report.")
-def gold_project_scorecard():
+# Every gold table builds from silver through scorecard(); no gold table reads another. ABAC policies on gold
+# are evaluated as the pipeline owner during refresh, so reading a governed table would bake that role's filter in.
+def scorecard():
     # Inner join drops finance rows whose project ID is not in the registry (orphans).
     spend = (spark.read.table("silver_finance").join(current_projects().select("project_id"), "project_id")
              .groupBy("project_id").agg(F.sum(F.when(F.col("txn_type") == "obligation", F.col("amount"))).alias("obligated"),
@@ -118,9 +118,15 @@ def gold_project_scorecard():
             .drop("_source_file", "_ingested_at"))
 
 
+@dp.materialized_view(cluster_by=["project_id"],
+                      comment="One row per current PIIA project: budget, funding, spend, schedule, and latest field report.")
+def gold_project_scorecard():
+    return scorecard()
+
+
 @dp.materialized_view(comment="Funding position by region and asset type: appropriated, obligated, outlaid, requested.")
 def gold_funding_gap():
-    return (spark.read.table("gold_project_scorecard").groupBy("region", "asset_type").agg(
+    return (scorecard().groupBy("region", "asset_type").agg(
         F.count("*").alias("projects"),
         F.sum(F.expr("IF(status = 'in_progress', 1, 0)")).alias("active_projects"),
         F.sum("appropriated_amount").alias("appropriated"), F.sum("obligated").alias("obligated"),
@@ -130,7 +136,7 @@ def gold_funding_gap():
 
 @dp.materialized_view(comment="Open risks from the latest status report: one row per project and risk, with blocker.")
 def gold_risk_register():
-    return (spark.read.table("gold_project_scorecard").filter("risks <> ''")
+    return (scorecard().filter("risks <> ''")
             .select("project_id", "park_name", "region", "asset_type", "pm_email", "last_report_period",
                     F.explode(F.split("risks", r",\s*")).alias("risk"), "blocker", "reported_funds_request",
                     "schedule_variance_days"))
