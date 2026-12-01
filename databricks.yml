@@ -1,5 +1,4 @@
 # Asset Bundle for the NPS capital investment tracker (FE Bar prototype).
-# Resources are added phase by phase. All tasks run on serverless compute (no cluster config).
 bundle:
   name: nps-capital-tracker
 
@@ -18,7 +17,6 @@ resources:
   pipelines:
     nps_pipeline:
       name: "[${bundle.target}] nps capital pipeline"
-      # Triggered, not continuous: sources arrive once a month, so one update per drop is enough.
       serverless: true
       continuous: false
       channel: CURRENT
@@ -39,14 +37,13 @@ resources:
       parameters:
         - {name: catalog, default: "${var.catalog}"}
         - {name: schema, default: "${var.schema}"}
-        - {name: drop, default: "2026-09"}   # 2026-09 | 2026-10 | 2026-11 | all
+        - {name: drop, default: "2026-09"} 
         - {name: seed, default: "20261130"}
       email_notifications:
         on_failure: [grant.toeneboehn@databricks.com]
       tasks:
         - task_key: registry
           notebook_task: {notebook_path: ./src/01a_generate_structured.py}
-        # Finance and PDFs both read ref_project_master, so they wait for the registry task and run in parallel.
         - task_key: finance
           depends_on: [{task_key: registry}]
           notebook_task: {notebook_path: ./src/01b_generate_finance.py}
@@ -75,7 +72,6 @@ resources:
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file: {path: ./src/05_serving_copies.sql}
-        # Snapshot refresh of the Lakebase synced tables (pipeline IDs created by src/05_lakebase.sh).
         - task_key: sync_scorecard
           depends_on: [{task_key: serving_copies}]
           pipeline_task: {pipeline_id: 178dd161-905d-4116-872f-40c7188f9957}
@@ -91,7 +87,6 @@ resources:
       name: nps-capital-tracker
       description: NPS PIIA capital program tracker for executives and project managers (synthetic data).
       source_code_path: ./app
-      # Genie runs on behalf of the signed-in user, so Unity Catalog policies apply per user.
       user_api_scopes: [sql, dashboards.genie]
       resources:
         - name: serving-endpoint

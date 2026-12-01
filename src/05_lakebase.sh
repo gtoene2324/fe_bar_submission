@@ -45,16 +45,3 @@ pg() { databricks psql --project "$PROJECT" --profile "$PROFILE" -- -d "$PGDB" -
 pg "SELECT 'lb_project_scorecard' t, count(*) FROM nps_capital.lb_project_scorecard
     UNION ALL SELECT 'lb_cost_forecast', count(*) FROM nps_capital.lb_cost_forecast
     UNION ALL SELECT 'lb_user_access', count(*) FROM nps_capital.lb_user_access;"
-# Executive view query: largest predicted funding gaps, joined with current spend.
-pg "SELECT f.project_id, f.park_name, f.region, round(f.predicted_overrun_pct::numeric, 2) overrun,
-           round((f.predicted_funding_gap / 1e6)::numeric, 2) gap_m, s.pct_complete, s.pct_spent, f.risk_level
-    FROM nps_capital.lb_cost_forecast f JOIN nps_capital.lb_project_scorecard s USING (project_id)
-    ORDER BY f.predicted_funding_gap DESC LIMIT 5;"
-# PM view query with the app's role filter, shown for a PM in IMR.
-pg "WITH me AS (SELECT 'pm'::text AS role, 'IMR'::text AS region)
-    SELECT s.region, count(*) projects, round(sum(f.predicted_funding_gap / 1e6)::numeric, 1) gap_m
-    FROM nps_capital.lb_project_scorecard s LEFT JOIN nps_capital.lb_cost_forecast f USING (project_id), me
-    WHERE me.role IN ('executive', 'analyst') OR (me.role = 'pm' AND s.region = me.region)
-    GROUP BY s.region;"
-# Point lookup latency, the app's main access pattern.
-pg "EXPLAIN ANALYZE SELECT * FROM nps_capital.lb_project_scorecard WHERE project_id = 'PIIA-0121';"

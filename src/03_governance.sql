@@ -86,15 +86,12 @@ GRANT SELECT ON TABLE gold_risk_register TO `account users`;
 GRANT EXECUTE ON FUNCTION region_filter TO `account users`;
 GRANT EXECUTE ON FUNCTION mask_contract_dollars TO `account users`;
 
--- 6. Proof queries (run once per role; see evidence/03_governance.md). Switch role with, for example:
+-- 6. Proof (results in EVIDENCE.md): switch your own row, then rerun, e.g.
 --   UPDATE ref_user_access SET role = 'pm', region = 'IMR' WHERE principal = current_user();
---   UPDATE ref_user_access SET role = 'analyst', region = '*' WHERE principal = current_user();
---   UPDATE ref_user_access SET role = 'executive', region = '*' WHERE principal = current_user();  -- restore
 SELECT region, count(*) projects, round(sum(appropriated_amount) / 1e6, 1) appropriated_m
 FROM gold_project_scorecard GROUP BY region ORDER BY region;
 SELECT project_id, region, contract_value FROM gold_project_scorecard
 WHERE project_id IN ('PIIA-0002', 'PIIA-0121', 'PIIA-0138') ORDER BY project_id;
-SELECT region, round(sum(requested_funds) / 1e6, 1) requested_m FROM gold_funding_gap GROUP BY region ORDER BY region;
 
 -- 7. Lineage: Volume -> bronze -> silver -> gold, captured automatically by Unity Catalog.
 SELECT DISTINCT coalesce(source_table_full_name, source_path) source, target_table_full_name target
@@ -104,6 +101,4 @@ WHERE target_table_full_name LIKE 'gtoen_cbp_classic_o1qvi1_catalog.nps_capital.
   AND event_date >= '2026-11-30'
 ORDER BY target, source;
 
--- Known gap (shared sandbox catalog): principals with catalog-wide SELECT inherit read on every table in this
--- schema, including bronze, silver, and ref_*. SHOW GRANTS ON SCHEMA nps_capital lists them. In production, the
--- catalog would grant only USE CATALOG, and this schema's grants above would be the only read path.
+-- Known gap (shared sandbox): catalog-wide grants held by other principals are inherited here (see README).

@@ -14,3 +14,4 @@
 # Python
 __pycache__/
 .venv/
+.databricks-ai-dev-kit.yaml
