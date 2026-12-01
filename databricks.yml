@@ -56,7 +56,7 @@ resources:
 
     refresh_and_score:
       name: "[${bundle.target}] nps refresh and score"
-      description: Monthly refresh. Runs the pipeline, then the GenAI cost overrun and funding gap forecast.
+      description: Monthly refresh. Pipeline, GenAI forecast, serving copies, then Lakebase snapshot syncs.
       parameters:
         - {name: catalog, default: "${var.catalog}"}
         - {name: schema, default: "${var.schema}"}
@@ -70,6 +70,21 @@ resources:
           sql_task:
             warehouse_id: ${var.warehouse_id}
             file: {path: ./src/04_ai_forecast.sql}
+        - task_key: serving_copies
+          depends_on: [{task_key: ai_forecast}]
+          sql_task:
+            warehouse_id: ${var.warehouse_id}
+            file: {path: ./src/05_serving_copies.sql}
+        # Snapshot refresh of the Lakebase synced tables (pipeline IDs created by src/05_lakebase.sh).
+        - task_key: sync_scorecard
+          depends_on: [{task_key: serving_copies}]
+          pipeline_task: {pipeline_id: 178dd161-905d-4116-872f-40c7188f9957}
+        - task_key: sync_forecast
+          depends_on: [{task_key: serving_copies}]
+          pipeline_task: {pipeline_id: 20508918-5073-466d-842b-bb4d773b08d7}
+        - task_key: sync_access
+          depends_on: [{task_key: serving_copies}]
+          pipeline_task: {pipeline_id: 73b4ec9e-a3a2-4123-9086-5899f6f5467a}
 
 targets:
   dev:
