@@ -1,0 +1,45 @@
+# Asset Bundle for the NPS capital investment tracker (FE Bar prototype).
+# Resources are added phase by phase. All tasks run on serverless compute (no cluster config).
+bundle:
+  name: nps-capital-tracker
+
+variables:
+  catalog:
+    description: Unity Catalog catalog that holds the project schema
+    default: gtoen_cbp_classic_o1qvi1_catalog
+  schema:
+    description: Schema for all project tables, volumes, and models
+    default: nps_capital
+  warehouse_id:
+    description: Serverless SQL warehouse for SQL tasks and Genie
+    default: 301170f896918e45
+
+resources:
+  jobs:
+    generate_data:
+      name: "[${bundle.target}] nps generate data"
+      description: Writes one monthly drop of synthetic PIIA sources (registry CSV, finance JSON, status report PDFs).
+      parameters:
+        - {name: catalog, default: "${var.catalog}"}
+        - {name: schema, default: "${var.schema}"}
+        - {name: drop, default: "2026-09"}   # 2026-09 | 2026-10 | 2026-11 | all
+        - {name: seed, default: "20261130"}
+      email_notifications:
+        on_failure: [grant.toeneboehn@databricks.com]
+      tasks:
+        - task_key: registry
+          notebook_task: {notebook_path: ./src/01a_generate_structured.py}
+        # Finance and PDFs both read ref_project_master, so they wait for the registry task and run in parallel.
+        - task_key: finance
+          depends_on: [{task_key: registry}]
+          notebook_task: {notebook_path: ./src/01b_generate_finance.py}
+        - task_key: reports
+          depends_on: [{task_key: registry}]
+          notebook_task: {notebook_path: ./src/01c_generate_reports.py}
+
+targets:
+  dev:
+    default: true
+    mode: development
+    workspace:
+      host: https://fevm-gtoen-cbp-classic-o1qvi1.cloud.databricks.com

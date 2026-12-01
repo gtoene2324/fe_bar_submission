@@ -1,0 +1,16 @@
+# OS and tool state
+.DS_Store
+.isaac/
+.databricks/
+
+# Planning artifacts (local only; moved out of the folder before submission)
+.planning/
+
+# Local environment and credentials never belong in the repo
+.env
+.env.*
+*.pem
+
+# Python
+__pycache__/
+.venv/

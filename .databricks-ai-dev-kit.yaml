@@ -1,0 +1,8 @@
+# AI Dev Kit project configuration
+project: nps-capital-tracker
+
+# Applied to every resource created by the MCP server
+tags:
+  project: nps-capital-tracker
+  owner: grant.toeneboehn@databricks.com
+  env: dev
